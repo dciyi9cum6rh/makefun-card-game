@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Duels — a lantern-lit card game</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:Georgia,'Times New Roman',serif;color:#f7ead2;background:
+ radial-gradient(900px 500px at 50% -10%,#7a3b1e55,transparent 60%),
+ radial-gradient(700px 500px at 85% 110%,#14424a66,transparent 60%),
+ linear-gradient(160deg,#17102a,#241233 45%,#0d1b2e);overflow-x:hidden}
+button{font:inherit;cursor:pointer}
+#app{max-width:1180px;margin:0 auto;padding:14px 16px 20px}
+/* ---------- title ---------- */
+#title{min-height:92vh;display:grid;place-items:center;text-align:center}
+.panel{background:linear-gradient(180deg,#2b1a3fee,#1a102bee);border:1px solid #c9a45c88;border-radius:22px;
+ padding:42px 48px;box-shadow:0 30px 80px #000a, inset 0 1px 0 #ffe9b833;max-width:760px}
+h1{font-size:64px;margin:6px 0 2px;letter-spacing:2px;background:linear-gradient(180deg,#ffe9b8,#e8a94e 60%,#b96a2b);
+ -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.sub{font-style:italic;color:#d8c49a;margin:0 0 18px;font-size:18px}
+.lanterns{font-size:30px;letter-spacing:18px;color:#ffca7a;text-shadow:0 0 18px #ff9d3c}
+.rules{text-align:left;line-height:1.55;color:#efe0c2;background:#00000033;border:1px solid #c9a45c44;
+ border-radius:14px;padding:14px 20px;margin:18px 0}
+.big{background:linear-gradient(180deg,#f2b95c,#c97a2e);color:#2a1605;border:0;border-radius:999px;
+ padding:14px 42px;font-size:21px;font-weight:bold;letter-spacing:1px;box-shadow:0 8px 24px #0008}
+.big:hover{filter:brightness(1.1)}
+/* ---------- table ---------- */
+#game{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:26px;font-weight:bold;letter-spacing:2px;color:#ffdf9e}
+.pill{background:#00000055;border:1px solid #c9a45c66;border-radius:999px;padding:6px 14px;font-size:15px}
+.hero{display:flex;align-items:center;gap:16px;margin:10px 0}
+.avatar{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:38px;flex:none;
+ border:3px solid #c9a45c;box-shadow:0 0 22px #ff9d3c55}
+.opp .avatar{background:radial-gradient(circle at 35% 30%,#5b2a6e,#241033)}
+.me .avatar{background:radial-gradient(circle at 35% 30%,#1e5a63,#0c2733)}
+.life{font-size:30px;font-weight:bold;color:#ffb3a0}
+.life small{font-size:14px;color:#d8c49a;font-weight:normal}
+.bar{height:10px;background:#00000066;border-radius:99px;overflow:hidden;width:220px;border:1px solid #ffffff22}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e4572e,#f2b95c);transition:width .5s}
+.name{font-size:20px;letter-spacing:1px}
+.board{min-height:150px;border:1px solid #c9a45c55;border-radius:18px;margin:8px 0;padding:14px;
+ display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;
+ background:radial-gradient(600px 200px at 50% 50%,#ffffff10,transparent),linear-gradient(180deg,#2e1c46cc,#1c1233cc)}
+.board.oppb{background:radial-gradient(600px 200px at 50% 50%,#ff7a4d14,transparent),linear-gradient(180deg,#3a1730cc,#1c1233cc)}
+.empty{color:#b9a67f;font-style:italic}
+.hand{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;min-height:196px;padding:6px 0}
+.opp-hand{display:flex;gap:8px;justify-content:center;min-height:64px}
+.cardback{width:46px;height:64px;border-radius:8px;border:2px solid #c9a45c;
+ background:repeating-linear-gradient(45deg,#3a1d5e 0 6px,#2a1445 6px 12px);box-shadow:0 6px 14px #0007}
+.card{width:138px;height:192px;border-radius:14px;padding:8px;position:relative;text-align:left;color:#241407;
+ border:2px solid #8a6a2f;box-shadow:0 12px 26px #0009;transition:transform .15s,box-shadow .15s;
+ background:linear-gradient(180deg,#fdf3d8,#f3dfae)}
+.card:hover{transform:translateY(-8px)}
+.card.playable{box-shadow:0 0 0 2px #ffd97a,0 14px 30px #000a}
+.card.dim{filter:grayscale(.55) brightness(.75)}
+.card.sel{transform:translateY(-14px);box-shadow:0 0 0 3px #7ae0ff,0 16px 32px #000a}
+.cost{position:absolute;top:-8px;left:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#9be7ff,#1c6f9e);color:#fff;font-weight:bold;font-size:18px;
+ border:2px solid #dff6ff;box-shadow:0 4px 10px #0007;z-index:2}
+.cname{font-weight:bold;font-size:15px;line-height:1.15;min-height:34px;padding-left:22px}
+.art{height:74px;border-radius:9px;display:grid;place-items:center;font-size:44px;margin:4px 0;
+ border:1px solid #00000033;text-shadow:0 3px 8px #0008}
+.ember .art{background:linear-gradient(160deg,#ff9d3c,#a52b12)}
+.tide .art{background:linear-gradient(160deg,#3fb6c9,#123f6e)}
+.thorn .art{background:linear-gradient(160deg,#7fbf4d,#1e4d22)}
+.star .art{background:linear-gradient(160deg,#b48ce8,#3a1d6e)}
+.ctext{font-size:12.5px;line-height:1.3;min-height:48px}
+.stats{position:absolute;bottom:6px;left:8px;right:8px;display:flex;justify-content:space-between;font-weight:bold}
+.atk,.hp{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff8}
+.atk{background:radial-gradient(circle at 35% 30%,#ffb35c,#b3540e)}
+.hp{background:radial-gradient(circle at 35% 30%,#ff8a7a,#a51f12)}
+.suit{position:absolute;top:6px;right:9px;font-size:16px;color:#8a6a2f}
+.minion{width:118px;height:158px}
+.minion .art{height:56px;font-size:34px}
+.minion .ctext{min-height:30px;font-size:11.5px}
+.minion.ready{box-shadow:0 0 0 2px #8dff7a,0 12px 26px #0009}
+.minion.target{box-shadow:0 0 0 3px #ff5a4d,0 12px 26px #0009;cursor:crosshair}
+.controls{display:flex;gap:12px;justify-content:center;align-items:center;margin:10px 0;flex-wrap:wrap}
+#endTurn{background:linear-gradient(180deg,#7ed957,#3d8b2a);color:#0e2a08;border:0;border-radius:999px;
+ padding:12px 34px;font-size:18px;font-weight:bold;box-shadow:0 8px 20px #0008}
+#endTurn:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
+.ghost{background:#00000055;color:#f7ead2;border:1px solid #c9a45c88;border-radius:999px;padding:10px 20px}
+.energy{font-size:20px;color:#9be7ff;letter-spacing:2px}
+#msg{text-align:center;font-size:18px;min-height:26px;color:#ffe9b8;font-style:italic}
+#log{max-width:860px;margin:8px auto 0;font-size:13.5px;color:#cbb98f;text-align:center;line-height:1.5;min-height:42px}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.float{position:fixed;font-size:30px;font-weight:bold;color:#ff6a55;text-shadow:0 2px 6px #000;pointer-events:none;
+ animation:rise 1s forwards;z-index:9}@keyframes rise{to{transform:translateY(-56px);opacity:0}}
+/* ---------- end ---------- */
+#end{display:none;min-height:92vh;place-items:center;text-align:center}
+#end h1{font-size:72px}
+@media(max-width:720px){h1{font-size:42px}.panel{padding:28px 20px}.card{width:118px;height:172px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+ <section id="title">
+  <div class="panel">
+   <div class="lanterns">✦ ✦ ✦</div>
+   <h1>EMBERFALL DUELS</h1>
+   <p class="sub">A lantern-lit card duel against the Warden of the Hollow Court</p>
+   <div class="rules">
+    <b>How to play</b><br>
+    • You and the Warden start at <b>20 life</b>. Reduce the Warden to 0 to win.<br>
+    • Each turn your <b>energy</b> grows by 1 (max 8) and refills. Spend it to play cards from your hand.<br>
+    • Creatures enter the table tired — they can attack from next turn. Click a glowing creature, then click an enemy creature or the Warden.<br>
+    • Ember ♥ burns, Tide ♠ draws, Thorn ♣ guards, Star ♦ strikes hard. Guard creatures must be attacked first.<br>
+    • Keys: <b>1–7</b> play a card, <b>Space</b> end turn, <b>R</b> restart.
+   </div>
+   <button class="big" id="startBtn">▶ &nbsp;Begin the Duel</button>
+   <p class="sub" style="margin-top:14px">Offline · mouse &amp; keyboard · about 5 minutes a game</p>
+  </div>
+ </section>
+
+ <section id="game">
+  <div class="topbar">
+   <div class="logo">✦ EMBERFALL DUELS</div>
+   <div class="pill" id="turnPill">Turn 1</div>
+   <div>
+    <button class="ghost" id="soundBtn">Sound: on</button>
+    <button class="ghost" id="restartBtn">Restart</button>
+   </div>
+  </div>
+
+  <div class="hero opp" id="oppHero">
+   <div class="avatar">♞</div>
+   <div>
+    <div class="name">The Warden of the Hollow Court</div>
+    <div class="life"><span id="oppLife">20</span> <small>life</small></div>
+    <div class="bar"><i id="oppBar" style="width:100%"></i></div>
+   </div>
+   <div class="opp-hand" id="oppHand" style="margin-left:auto"></div>
+   <div class="pill">Deck <span id="oppDeck">24</span></div>
+  </div>
+
+  <div class="board oppb" id="oppBoard"><span class="empty">The Warden's side of the table</span></div>
+  <div id="msg">Your move — play a card, then end your turn.</div>
+  <div class="board" id="myBoard"><span class="empty">Your side of the table — played creatures stand here</span></div>
+
+  <div class="hero me">
+   <div class="avatar">♜</div>
+   <div>
+    <div class="name">You, the Lantern Keeper</div>
+    <div class="life"><span id="myLife">20</span> <small>life</small></div>
+    <div class="bar"><i id="myBar" style="width:100%"></i></div>
+   </div>
+   <div class="pill">Deck <span id="myDeck">24</span></div>
+   <div class="energy" id="energy" style="margin-left:auto"></div>
+  </div>
+
+  <div class="hand" id="hand"></div>
+  <div class="controls">
+   <button id="endTurn">End Turn ⏎</button>
+  </div>
+  <div id="log"></div>
+ </section>
+
+ <section id="end">
+  <div class="panel">
+   <div class="lanterns" id="endIcon">✦ ✦ ✦</div>
+   <h1 id="endTitle">VICTORY</h1>
+   <p class="sub" id="endText"></p>
+   <p class="pill" id="endStats" style="display:inline-block"></p><br><br>
+   <button class="big" id="againBtn">↻ &nbsp;Play Again</button>
+  </div>
+ </section>
+</div>
+
+<script>
+"use strict";
+/* Emberfall Duels — an original offline card game. No network, no assets. */
+const SUITS={ember:"♥",tide:"♠",thorn:"♣",star:"♦"};
+const POOL=[
+ // name, cost, atk, hp, suit, icon, text, ability
+ ["Cinder Imp",1,2,1,"ember","♨","When played, deal 1 damage to the Warden.","burn1"],
+ ["Lantern Sprite",1,1,2,"star","✦","A small light that refuses to go out.",""],
+ ["Tide Pup",2,2,3,"tide","≈","When played, draw a card.","draw1"],
+ ["Thorn Squire",2,1,4,"thorn","♣","Guard. Enemies must attack this first.","guard"],
+ ["Ember Knight",3,3,3,"ember","♞","Forged in the last furnace of autumn.",""],
+ ["Mist Archer",3,4,2,"tide","➶","Arrows that arrive before the sound.",""],
+ ["Bramble Bear",4,3,6,"thorn","♟","Guard. It naps in the hedge and wakes angry.","guard"],
+ ["Starfall Adept",4,5,3,"star","☄","When played, deal 2 damage to a random enemy creature.","zap2"],
+ ["Cinder Phoenix",5,5,4,"ember","♜","When played, deal 2 damage to the Warden.","burn2"],
+ ["Deep Leviathan",6,6,7,"tide","♝","The tide keeps its oldest promises.",""],
+ ["Elder Treant",6,4,9,"thorn","♣","Guard. Older than the court itself.","guard"],
+ ["Comet Dragon",7,8,6,"star","♛","It crosses the sky once a century. Tonight.",""],
+ ["Spark Moth",1,1,1,"ember","✧","When played, deal 1 damage to the Warden.","burn1"],
+ ["Brook Nymph",2,3,2,"tide","♠","She laughs at every bridge toll.",""],
+ ["Gloom Bat",2,3,1,"star","♦","Fast, silent, and slightly smug.",""],
+ ["Hedge Witch",3,2,4,"thorn","♧","When played, heal yourself for 2.","heal2"],
+ ["Forge Golem",5,4,6,"ember","♜","Guard. Built to hold a door forever.","guard"],
+ ["Oracle of Pools",4,3,4,"tide","◎","When played, draw a card.","draw1"],
+];
+let uid=0;
+function makeDeck(){
+  const deck=[];
+  for(let i=0;i<30;i++){
+    const p=POOL[Math.floor(Math.random()*POOL.length)];
+    deck.push({id:++uid,name:p[0],cost:p[1],atk:p[2],hp:p[3],maxhp:p[3],suit:p[4],icon:p[5],text:p[6],ability:p[7],ready:false});
+  }
+  return deck.sort(()=>Math.random()-.5);
+}
+let S=null, soundOn=true, AC=null;
+function beep(f,d=0.12,type="sine",g=0.06){
+  if(!soundOn)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),v=AC.createGain();
+    o.type=type;o.frequency.value=f;v.gain.value=g;
+    o.connect(v);v.connect(AC.destination);o.start();
+    v.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);o.stop(AC.currentTime+d);
+  }catch(e){}
+}
+function newGame(){
+  S={turn:1,energy:1,maxEnergy:1,myLife:20,oppLife:20,
+     myDeck:makeDeck(),oppDeck:makeDeck(),hand:[],oppHand:[],
+     myBoard:[],oppBoard:[],sel:null,over:false,busy:false,played:0,dealt:0};
+  for(let i=0;i<4;i++){draw("me");draw("opp");}
+  document.getElementById("title").style.display="none";
+  document.getElementById("end").style.display="none";
+  document.getElementById("game").style.display="block";
+  log("The lanterns are lit. The Warden waits across the table.");
+  msg("Your move — play a glowing card, then end your turn.");
+  render();
+}
+function draw(who){
+  const deck=who==="me"?S.myDeck:S.oppDeck, hand=who==="me"?S.hand:S.oppHand;
+  if(deck.length===0){ // fatigue
+    if(who==="me"){S.myLife-=2;log("Your deck is empty — fatigue burns you for 2.");}
+    else{S.oppLife-=2;log("The Warden's deck is empty — fatigue burns them for 2.");}
+    checkEnd();return;
+  }
+  if(hand.length<8)hand.push(deck.pop());
+}
+function cardHTML(c,cls){
+  return `<div class="cost">${c.cost}</div><div class="suit">${SUITS[c.suit]}</div>
+   <div class="cname">${c.name}</div><div class="art">${c.icon}</div>
+   <div class="ctext">${c.text}</div>
+   <div class="stats"><span class="atk">${c.atk}</span><span class="hp">${c.hp}</span></div>`;
+}
+function render(){
+  if(!S)return;
+  document.getElementById("myLife").textContent=Math.max(0,S.myLife);
+  document.getElementById("oppLife").textContent=Math.max(0,S.oppLife);
+  document.getElementById("myBar").style.width=Math.max(0,S.myLife*5)+"%";
+  document.getElementById("oppBar").style.width=Math.max(0,S.oppLife*5)+"%";
+  document.getElementById("myDeck").textContent=S.myDeck.length;
+  document.getElementById("oppDeck").textContent=S.oppDeck.length;
+  document.getElementById("turnPill").textContent="Turn "+S.turn;
+  document.getElementById("energy").textContent="◆".repeat(S.energy)+"◇".repeat(Math.max(0,S.maxEnergy-S.energy))+"  "+S.energy+"/"+S.maxEnergy;
+  document.getElementById("oppHand").innerHTML=S.oppHand.map(()=>'<div class="cardback"></div>').join("");
+  const hand=document.getElementById("hand");
+  hand.innerHTML=S.hand.map((c,i)=>{
+    const ok=c.cost<=S.energy&&S.myBoard.length<5&&!S.busy;
+    return `<button class="card ${c.suit} ${ok?"playable":"dim"}" data-hand="${i}" title="Play ${c.name} (key ${i+1})">${cardHTML(c)}</button>`;
+  }).join("")||'<span class="empty">Your hand is empty</span>';
+  hand.querySelectorAll("[data-hand]").forEach(el=>el.onclick=()=>playCard(+el.dataset.hand));
+  const mb=document.getElementById("myBoard");
+  mb.innerHTML=S.myBoard.map((c,i)=>{
+    const cls=["card","minion",c.suit,c.ready?"ready":"",S.sel===i?"sel":""].join(" ");
+    return `<button class="${cls}" data-my="${i}" title="${c.ready?"Click, then choose a target":"Tired — attacks next turn"}">${cardHTML(c)}</button>`;
+  }).join("")||'<span class="empty">Your side of the table — played creatures stand here</span>';
+  mb.querySelectorAll("[data-my]").forEach(el=>el.onclick=()=>selectAttacker(+el.dataset.my));
+  const ob=document.getElementById("oppBoard");
+  ob.innerHTML=S.oppBoard.map((c,i)=>{
+    const cls=["card","minion",c.suit,S.sel!==null?"target":""].join(" ");
+    return `<button class="${cls}" data-opp="${i}" title="Attack ${c.name}">${cardHTML(c)}</button>`;
+  }).join("")||'<span class="empty">The Warden\'s side of the table</span>';
+  ob.querySelectorAll("[data-opp]").forEach(el=>el.onclick=()=>attackMinion(+el.dataset.opp));
+  document.getElementById("oppHero").style.cursor=S.sel!==null?"crosshair":"default";
+  document.getElementById("endTurn").disabled=S.busy||S.over;
+}
+function msg(t){document.getElementById("msg").textContent=t;}
+function log(t){document.getElementById("log").innerHTML=t+"<br>"+document.getElementById("log").innerHTML.split("<br>").slice(0,2).join("<br>");}
+function floatText(el,text){
+  if(!el)return;const r=el.getBoundingClientRect(),d=document.createElement("div");
+  d.className="float";d.textContent=text;d.style.left=(r.left+r.width/2-14)+"px";d.style.top=r.top+"px";
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1000);
+}
+function playCard(i){
+  if(!S||S.busy||S.over)return;
+  const c=S.hand[i];if(!c)return;
+  if(c.cost>S.energy){msg("Not enough energy for "+c.name+" (needs "+c.cost+").");beep(160,.15,"square");return;}
+  if(S.myBoard.length>=5){msg("Your side of the table is full (5 creatures).");return;}
+  S.energy-=c.cost;S.hand.splice(i,1);c.ready=false;S.myBoard.push(c);S.played++;
+  beep(520,.12,"triangle");log("You play <b>"+c.name+"</b> ("+c.atk+"/"+c.hp+").");
+  applyAbility(c,"me");render();checkEnd();
+}
+function applyAbility(c,who){
+  const foeBoard=who==="me"?S.oppBoard:S.myBoard;
+  if(c.ability==="burn1"||c.ability==="burn2"){
+    const n=c.ability==="burn1"?1:2;
+    if(who==="me"){S.oppLife-=n;S.dealt+=n;floatText(document.getElementById("oppHero"),"-"+n);}
+    else{S.myLife-=n;floatText(document.querySelector(".hero.me"),"-"+n);}
+    log(c.name+" burns for "+n+".");beep(220,.2,"sawtooth",.04);
+  }else if(c.ability==="draw1"){draw(who);log(c.name+" draws a card.");}
+  else if(c.ability==="heal2"){
+    if(who==="me")S.myLife=Math.min(24,S.myLife+2);else S.oppLife=Math.min(24,S.oppLife+2);
+    log(c.name+" restores 2 life.");beep(660,.18,"sine");
+  }else if(c.ability==="zap2"&&foeBoard.length){
+    const t=foeBoard[Math.floor(Math.random()*foeBoard.length)];t.hp-=2;
+    log(c.name+" zaps "+t.name+" for 2.");cleanup();beep(880,.15,"square",.04);
+  }
+}
+function cleanup(){
+  S.myBoard=S.myBoard.filter(c=>c.hp>0);
+  S.oppBoard=S.oppBoard.filter(c=>c.hp>0);
+  if(S.sel!==null&&!S.myBoard[S.sel])S.sel=null;
+}
+function selectAttacker(i){
+  if(S.busy||S.over)return;
+  const c=S.myBoard[i];if(!c)return;
+  if(!c.ready){msg(c.name+" is tired — it can attack next turn.");return;}
+  S.sel=S.sel===i?null:i;
+  msg(S.sel===null?"Attack cancelled.":c.name+" ready — click an enemy creature or the Warden.");
+  beep(440,.08,"triangle");render();
+}
+function guards(board){return board.filter(c=>c.ability==="guard");}
+function attackMinion(i){
+  if(S.sel===null||S.busy||S.over)return;
+  const a=S.myBoard[S.sel],d=S.oppBoard[i];if(!a||!d)return;
+  if(guards(S.oppBoard).length&&d.ability!=="guard"){msg("A Guard creature blocks the way — attack it first.");beep(160,.15,"square");return;}
+  d.hp-=a.atk;a.hp-=d.atk;a.ready=false;S.sel=null;
+  log("<b>"+a.name+"</b> strikes <b>"+d.name+"</b> for "+a.atk+"; "+d.name+" hits back for "+d.atk+".");
+  beep(300,.15,"square",.05);cleanup();render();checkEnd();
+}
+document.getElementById("oppHero").onclick=()=>{
+  if(!S||S.sel===null||S.busy||S.over)return;
+  if(guards(S.oppBoard).length){msg("A Guard creature blocks the way — attack it first.");beep(160,.15,"square");return;}
+  const a=S.myBoard[S.sel];S.oppLife-=a.atk;S.dealt+=a.atk;a.ready=false;S.sel=null;
+  floatText(document.getElementById("oppHero"),"-"+a.atk);
+  document.getElementById("oppHero").classList.add("shake");
+  setTimeout(()=>document.getElementById("oppHero").classList.remove("shake"),450);
+  log("<b>"+a.name+"</b> hits the Warden for "+a.atk+"!");
+  beep(200,.2,"sawtooth",.05);render();checkEnd();
+};
+function checkEnd(){
+  if(!S||S.over)return;
+  if(S.oppLife<=0||S.myLife<=0){
+    S.over=true;const win=S.oppLife<=0;
+    document.getElementById("game").style.display="none";
+    const end=document.getElementById("end");end.style.display="grid";
+    document.getElementById("endIcon").textContent=win?"✦ ♛ ✦":"♞ ✦ ♞";
+    document.getElementById("endTitle").textContent=win?"VICTORY":"DEFEAT";
+    document.getElementById("endText").textContent=win
+      ?"The Hollow Court goes dark, and every lantern in Emberfall burns a little brighter."
+      :"The Warden keeps the court tonight. The lanterns will wait for your return.";
+    document.getElementById("endStats").textContent=
+      "Turns: "+S.turn+" · Cards played: "+S.played+" · Damage dealt: "+S.dealt+" · Your life: "+Math.max(0,S.myLife);
+    beep(win?784:196,.5,"triangle",.08);if(win)setTimeout(()=>beep(1046,.5,"triangle",.08),220);
+  }
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function endTurn(){
+  if(!S||S.busy||S.over)return;
+  S.busy=true;S.sel=null;msg("The Warden is thinking…");render();
+  await wait(650);
+  // Warden plays cards
+  let oppEnergy=Math.min(8,S.turn+1);
+  let guard=0;
+  while(guard++<8){
+    const playable=S.oppHand.filter(c=>c.cost<=oppEnergy);
+    if(!playable.length||S.oppBoard.length>=5)break;
+    playable.sort((a,b)=>b.cost-a.cost);
+    const c=playable[0];oppEnergy-=c.cost;
+    S.oppHand.splice(S.oppHand.indexOf(c),1);c.ready=false;S.oppBoard.push(c);
+    log("The Warden plays <b>"+c.name+"</b> ("+c.atk+"/"+c.hp+").");
+    applyAbility(c,"opp");beep(380,.12,"triangle");render();
+    if(checkEnd(),S.over)return;
+    await wait(550);
+  }
+  // Warden attacks with ready creatures
+  for(const a of [...S.oppBoard]){
+    if(S.over)return;
+    if(!a.ready||a.hp<=0)continue;
+    const myGuards=guards(S.myBoard);
+    const targets=myGuards.length?myGuards:S.myBoard;
+    // trade into a creature it can kill, else go for the face
+    const killable=targets.filter(t=>t.hp<=a.atk).sort((x,y)=>y.atk-x.atk)[0];
+    if(killable||myGuards.length){
+      const d=killable||targets[0];
+      d.hp-=a.atk;a.hp-=d.atk;a.ready=false;
+      log("The Warden's <b>"+a.name+"</b> strikes your <b>"+d.name+"</b> for "+a.atk+".");
+      beep(300,.15,"square",.05);
+    }else{
+      S.myLife-=a.atk;a.ready=false;
+      floatText(document.querySelector(".hero.me"),"-"+a.atk);
+      log("The Warden's <b>"+a.name+"</b> hits you for "+a.atk+"!");
+      beep(200,.2,"sawtooth",.05);
+    }
+    cleanup();render();checkEnd();await wait(550);
+  }
+  if(S.over)return;
+  // New player turn
+  S.turn++;S.maxEnergy=Math.min(8,S.maxEnergy+1);S.energy=S.maxEnergy;
+  S.myBoard.forEach(c=>c.ready=true);
+  S.oppBoard.forEach(c=>c.ready=true);
+  draw("me");draw("opp");
+  S.busy=false;
+  msg("Turn "+S.turn+" — your glowing creatures can attack.");
+  log("— Turn "+S.turn+" —");
+  beep(587,.12,"triangle");render();checkEnd();
+}
+document.getElementById("startBtn").onclick=newGame;
+document.getElementById("againBtn").onclick=newGame;
+document.getElementById("restartBtn").onclick=newGame;
+document.getElementById("endTurn").onclick=endTurn;
+document.getElementById("soundBtn").onclick=e=>{
+  soundOn=!soundOn;e.target.textContent="Sound: "+(soundOn?"on":"off");if(soundOn)beep(660,.1);
+};
+document.addEventListener("keydown",e=>{
+  if(!S||S.over){if(e.key==="Enter")newGame();return;}
+  if(e.key>="1"&&e.key<="7")playCard(+e.key-1);
+  else if(e.key===" "){e.preventDefault();endTurn();}
+  else if(e.key==="r"||e.key==="R")newGame();
+  else if(e.key==="Escape"){S.sel=null;render();}
+});
+// Screenshot staging (?shot=play|win|lose): deals a fixed mid-game table or
+// end screen through the game's own render path, for the entry screenshots.
+(function stageShot(){
+  const shot=new URLSearchParams(location.search).get("shot");
+  if(!shot||shot==="title")return;
+  const mk=i=>{const p=POOL[i];return{id:++uid,name:p[0],cost:p[1],atk:p[2],hp:p[3],maxhp:p[3],suit:p[4],icon:p[5],text:p[6],ability:p[7],ready:true};};
+  newGame();
+  S.turn=6;S.maxEnergy=6;S.energy=4;S.myLife=14;S.oppLife=11;S.played=7;S.dealt=9;
+  S.myBoard=[mk(4),mk(2),mk(6)];S.oppBoard=[mk(3),mk(5)];
+  S.hand=[mk(0),mk(7),mk(1),mk(10)];S.oppHand=[mk(8),mk(9),mk(11)];
+  log("Your <b>Ember Knight</b> stands ready. The Warden watches.");
+  msg("Turn 6 — play a glowing card, or attack with a ready creature.");
+  render();
+  if(shot==="win"){S.oppLife=0;S.dealt=20;checkEnd();}
+  if(shot==="lose"){S.myLife=0;checkEnd();}
+})();
+</script>
+</body>
+</html>
